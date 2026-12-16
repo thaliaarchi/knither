@@ -32,16 +32,23 @@ pub enum LeftRight {
 }
 
 impl Builder {
-    pub fn new(yarns: Vec<(Carrier, String)>) -> Self {
+    pub fn new(yarns: Vec<(Carrier, String)>, image: Vec<Vec<Carrier>>) -> Self {
         let mut carriers = EnumSet::new();
         for (carrier, _) in &yarns {
             carriers.insert(*carrier);
         }
         assert_eq!(carriers.len(), yarns.len());
+        let mut image_carriers = EnumSet::new();
+        for row in &image {
+            for &color in row {
+                image_carriers.insert(color);
+            }
+        }
+        assert!(carriers.is_superset(image_carriers));
         Builder {
             yarns,
             carriers,
-            image: Vec::new(),
+            image,
             ops: Vec::new(),
             stitch_state_rib: false,
         }
@@ -282,7 +289,9 @@ impl Builder {
         assert!(width >= 2);
         // Fancy introduction to hide introduction lines and add a small
         // loop for a rod to keep the picture spread out for display.
-        for (i, c) in self.carriers.iter().enumerate() {
+        let mut color_carriers = self.carriers;
+        color_carriers.remove(Carrier::C1);
+        for (i, c) in color_carriers.iter().enumerate() {
             if c == start_carrier {
                 continue;
             }
@@ -375,7 +384,6 @@ impl Builder {
                 colors.insert(color);
             }
         }
-        assert!(self.carriers.is_superset(colors));
         let color_count = colors.len();
 
         for y in (0..self.image.len()).rev() {
