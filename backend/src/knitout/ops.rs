@@ -25,10 +25,16 @@ pub enum Op {
     /// `outhook CS`: Bring a set of carriers out of action, using a yarn
     /// inserting hook to bring their yarns to the grippers.
     OutHook(CarrierSet),
-    /// `stitch L T`: Before forming a loop, pull needle by `L` machine units
-    /// (leading). After forming a loop, pull needle by `T` machine units
-    /// (stitch).
-    Stitch(Stitch),
+    /// `x-stitch-number N`: Sets the stitch number (an abstract index into a
+    /// machine table of stitch and leading values). Valid stitch numbers are
+    /// 1-120.
+    ///
+    /// The `stitch` operation is not fully supported by the SWGN2 backend and
+    /// is broken. Proper support for 999 files to set the tables is not
+    /// implemented. `stitch L T`: Before forming a loop, pull needle by `L`
+    /// machine units (leading). After forming a loop, pull needle by `T`
+    /// machine units (stitch).
+    Stitch(u8),
     /// `rack R`: Set the offset of the back bed relative to the front bed.
     Rack(RackingValue),
     /// `knit D N CS`: Pull a loop formed in direction `D` by the yarns in
@@ -129,60 +135,6 @@ pub enum Carrier {
     C10,
 }
 
-/// A `stitch L T` operation giving two machine units to retract a needle.
-/// Before forming a loop, pull needle by `L` machine units (leading). After
-/// forming a loop, pull needle by `T` machine units (stitch). On SWGN2
-/// machines, leading and stitch numbers are stored in an on-machine table, and
-/// accessed by an index.
-#[expect(non_camel_case_types)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Stitch {
-    /// `stitch -10 10` (SWGN2 stitch number 81).
-    Ln10_S10,
-    /// `stitch 0 10` (SWGN2 stitch number 82).
-    L0_S10,
-    /// `stitch 10 10` (SWGN2 stitch number 83).
-    L10_S10,
-    /// `stitch 5 15` (SWGN2 stitch number 84).
-    L5_S15,
-    /// `stitch 10 15` (SWGN2 stitch number 85).
-    L10_S15,
-    /// `stitch 15 15` (SWGN2 stitch number 86).
-    L15_S15,
-    /// `stitch 10 20` (SWGN2 stitch number 87).
-    L10_S20,
-    /// `stitch 15 20` (SWGN2 stitch number 88).
-    L15_S20,
-    /// `stitch 20 20` (SWGN2 stitch number 89).
-    L20_S20,
-    /// `stitch 15 25` (SWGN2 stitch number 90).
-    L15_S25,
-    /// `stitch 20 25` (SWGN2 stitch number 91).
-    L20_S25,
-    /// `stitch 25 25` (SWGN2 stitch number 92).
-    L25_S25,
-    /// `stitch 25 30` (SWGN2 stitch number 93).
-    L25_S30,
-    /// `stitch 25 35` (SWGN2 stitch number 94).
-    L25_S35,
-    /// `stitch 25 40` (SWGN2 stitch number 95).
-    L25_S40,
-    /// `stitch 25 45` (SWGN2 stitch number 96).
-    L25_S45,
-    /// `stitch 25 50` (SWGN2 stitch number 97).
-    L25_S50,
-    /// `stitch 25 55` (SWGN2 stitch number 98).
-    L25_S55,
-    /// `stitch 25 60` (SWGN2 stitch number 99).
-    L25_S60,
-    /// `stitch 25 65` (SWGN2 stitch number 100).
-    L25_S65,
-    /// `x-stitch-number N`: Sets the stitch number (an abstract index into a
-    /// machine table of stitch and leading values). Valid stitch numbers are
-    /// 1-120.
-    Number(u8),
-}
-
 /// Number indicating the offset of the front bed relative to the back bed. That
 /// is, at racking R, back needle index B is aligned to front needle index B+R.
 /// Needles are considered aligned if they can transfer. That is, at racking 2,
@@ -216,7 +168,7 @@ impl fmt::Display for Op {
             Op::ReleaseHook(cs) => write!(f, "releasehook {cs}"),
             Op::Out(cs) => write!(f, "out {cs}"),
             Op::OutHook(cs) => write!(f, "outhook {cs}"),
-            Op::Stitch(stitch) => stitch.fmt(f),
+            Op::Stitch(n) => write!(f, "x-stitch-number {n}"),
             Op::Rack(r) => write!(f, "rack {r}"),
             Op::Knit(d, n, cs) => write!(f, "knit {d} {n} {cs}"),
             Op::Tuck(d, n, cs) => write!(f, "tuck {d} {n} {cs}"),
@@ -288,34 +240,6 @@ impl fmt::Display for Carrier {
             Carrier::C8 => "8",
             Carrier::C9 => "9",
             Carrier::C10 => "10",
-        })
-    }
-}
-
-impl fmt::Display for Stitch {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str(match self {
-            Stitch::Ln10_S10 => "stitch -10 10",
-            Stitch::L0_S10 => "stitch 0 10",
-            Stitch::L10_S10 => "stitch 10 10",
-            Stitch::L5_S15 => "stitch 5 15",
-            Stitch::L10_S15 => "stitch 10 15",
-            Stitch::L15_S15 => "stitch 15 15",
-            Stitch::L10_S20 => "stitch 10 20",
-            Stitch::L15_S20 => "stitch 15 20",
-            Stitch::L20_S20 => "stitch 20 20",
-            Stitch::L15_S25 => "stitch 15 25",
-            Stitch::L20_S25 => "stitch 20 25",
-            Stitch::L25_S25 => "stitch 25 25",
-            Stitch::L25_S30 => "stitch 25 30",
-            Stitch::L25_S35 => "stitch 25 35",
-            Stitch::L25_S40 => "stitch 25 40",
-            Stitch::L25_S45 => "stitch 25 45",
-            Stitch::L25_S50 => "stitch 25 50",
-            Stitch::L25_S55 => "stitch 25 55",
-            Stitch::L25_S60 => "stitch 25 60",
-            Stitch::L25_S65 => "stitch 25 65",
-            Stitch::Number(n) => return write!(f, "x-stitch-number {n}"),
         })
     }
 }

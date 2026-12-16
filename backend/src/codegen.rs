@@ -2,7 +2,7 @@ use std::fmt;
 
 use enumset::EnumSet;
 
-use crate::knitout::{Carrier, CarrierSet, Direction, Needle, NeedleKind, Op, PresserMode, Stitch};
+use crate::knitout::{Carrier, CarrierSet, Direction, Needle, NeedleKind, Op, PresserMode};
 
 // Notes:
 // - Needle numbering:
@@ -59,7 +59,7 @@ impl Builder {
         assert!(width > 2 && width % 2 == 0);
 
         // Shima waste yarn cast on:
-        self.emit(Op::Stitch(Stitch::Number(50)));
+        self.emit(Op::Stitch(50));
         self.emit(Op::InHook(carrier.into()));
         // Yarn insertion needs to start with front knit.
         self.emit(Op::Knit(
@@ -67,7 +67,7 @@ impl Builder {
             Needle::new(NeedleKind::FrontHook, width - 2),
             carrier.into(),
         ));
-        self.emit(Op::Stitch(Stitch::Number(53)));
+        self.emit(Op::Stitch(53));
         for n in (0..width).step_by(2).rev() {
             self.emit(Op::Knit(
                 Direction::Minus,
@@ -80,7 +80,7 @@ impl Builder {
                 carrier.into(),
             ));
         }
-        self.emit(Op::Stitch(Stitch::Number(54)));
+        self.emit(Op::Stitch(54));
         self.emit(Op::PresserMode(PresserMode::On));
         for n in (0..width).step_by(2) {
             self.emit(Op::Miss(
@@ -94,7 +94,7 @@ impl Builder {
                 carrier.into(),
             ));
         }
-        self.emit(Op::Stitch(Stitch::Number(55)));
+        self.emit(Op::Stitch(55));
         for n in (0..width).step_by(2).rev() {
             self.emit(Op::Knit(
                 Direction::Minus,
@@ -107,7 +107,7 @@ impl Builder {
                 carrier.into(),
             ));
         }
-        self.emit(Op::Stitch(Stitch::Number(56)));
+        self.emit(Op::Stitch(56));
         self.emit(Op::PresserMode(PresserMode::Off));
 
         for n in (0..width).step_by(2) {
@@ -124,7 +124,7 @@ impl Builder {
         ));
 
         self.emit(Op::ReleaseHook(carrier.into()));
-        self.emit(Op::Stitch(Stitch::Number(22)));
+        self.emit(Op::Stitch(22));
         self.emit(Op::PresserMode(PresserMode::On));
         for n in (0..width).step_by(2).rev() {
             self.emit(Op::Knit(
@@ -224,7 +224,7 @@ impl Builder {
 
     pub fn french_welt_cast_on(&mut self, carrier: Carrier, width: i32) {
         assert!(self.carriers.contains(carrier));
-        self.emit(Op::Stitch(Stitch::Number(101)));
+        self.emit(Op::Stitch(101));
         self.emit(Op::Rack(0.25.into()));
         for n in (0..width).rev() {
             self.emit(Op::Knit(
@@ -238,7 +238,7 @@ impl Builder {
                 carrier.into(),
             ));
         }
-        self.emit(Op::Stitch(Stitch::Number(103)));
+        self.emit(Op::Stitch(103));
         self.emit(Op::Miss(
             Direction::Plus,
             Needle::new(NeedleKind::FrontHook, 0),
@@ -386,7 +386,7 @@ impl Builder {
     pub fn two_stitch_bind_off(&mut self, carrier: Carrier, width: i32) {
         assert!(self.carriers.contains(carrier));
         assert!(width >= 2);
-        self.emit(Op::Stitch(Stitch::Number(104)));
+        self.emit(Op::Stitch(104));
         self.emit(Op::SubRoller(2));
         self.emit(Op::PresserMode(PresserMode::Off));
         self.emit(Op::Speed(3));
@@ -432,7 +432,7 @@ impl Builder {
     pub fn finishing_tag(&mut self, carrier: Carrier, width: i32) {
         assert!(self.carriers.contains(carrier));
         assert!(width >= 4);
-        self.emit(Op::Stitch(Stitch::Number(103)));
+        self.emit(Op::Stitch(103));
         self.emit(Op::Speed(7));
         self.emit(Op::Knit(
             Direction::Plus,
