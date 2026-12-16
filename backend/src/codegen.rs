@@ -272,6 +272,154 @@ impl Builder {
         ));
     }
 
+    pub fn bind_off(&mut self, carrier: Carrier, width: i32) {
+        assert!(self.carriers.contains(carrier));
+        self.combine_beds(carrier, width);
+        self.two_stitch_bind_off(carrier, width);
+        self.finishing_tag(carrier, width);
+        self.emit(Op::OutHook(carrier.into()));
+    }
+
+    // Transfer to front and knit once to combine top, leaving one loop per needle
+    pub fn combine_beds(&mut self, carrier: Carrier, width: i32) {
+        assert!(self.carriers.contains(carrier));
+        self.emit(Op::Rack(0.0.into()));
+        for n in 0..width {
+            self.emit(Op::Xfer(
+                Needle::new(NeedleKind::BackHook, n),
+                Needle::new(NeedleKind::FrontHook, n),
+            ));
+        }
+        for n in (0..width).rev() {
+            self.emit(Op::Knit(
+                Direction::Minus,
+                Needle::new(NeedleKind::FrontHook, n),
+                carrier.into(),
+            ));
+        }
+    }
+
+    pub fn two_stitch_bind_off(&mut self, carrier: Carrier, width: i32) {
+        assert!(self.carriers.contains(carrier));
+        assert!(width >= 2);
+        self.emit(Op::Stitch(Stitch::Number(104)));
+        self.emit(Op::SubRoller(2));
+        self.emit(Op::PresserMode(PresserMode::Off));
+        self.emit(Op::Speed(3));
+        for n in 0..width - 2 {
+            self.emit(Op::Knit(
+                Direction::Plus,
+                Needle::new(NeedleKind::FrontHook, n),
+                carrier.into(),
+            ));
+            self.emit(Op::Knit(
+                Direction::Plus,
+                Needle::new(NeedleKind::FrontHook, n + 1),
+                carrier.into(),
+            ));
+            // avoid extra compiler-inserted kickbacks
+            self.emit(Op::Miss(
+                Direction::Plus,
+                Needle::new(NeedleKind::FrontHook, n + 2),
+                carrier.into(),
+            ));
+            self.emit(Op::Xfer(
+                Needle::new(NeedleKind::FrontHook, n),
+                Needle::new(NeedleKind::BackHook, n),
+            ));
+            self.emit(Op::Xfer(
+                Needle::new(NeedleKind::FrontHook, n + 1),
+                Needle::new(NeedleKind::BackHook, n + 1),
+            ));
+            self.emit(Op::Rack(1.0.into()));
+            self.emit(Op::Xfer(
+                Needle::new(NeedleKind::BackHook, n),
+                Needle::new(NeedleKind::FrontHook, n + 1),
+            ));
+            self.emit(Op::Xfer(
+                Needle::new(NeedleKind::BackHook, n + 1),
+                Needle::new(NeedleKind::FrontHook, n + 2),
+            ));
+            self.emit(Op::Rack(0.0.into()));
+        }
+    }
+
+    // Finishing tag/chain
+    pub fn finishing_tag(&mut self, carrier: Carrier, width: i32) {
+        assert!(self.carriers.contains(carrier));
+        assert!(width >= 4);
+        self.emit(Op::Stitch(Stitch::Number(103)));
+        self.emit(Op::Speed(7));
+        self.emit(Op::Knit(
+            Direction::Plus,
+            Needle::new(NeedleKind::FrontHook, width - 2),
+            carrier.into(),
+        ));
+        self.emit(Op::Knit(
+            Direction::Plus,
+            Needle::new(NeedleKind::FrontHook, width - 1),
+            carrier.into(),
+        ));
+        // avoid extra compiler-inserted kickbacks
+        self.emit(Op::Miss(
+            Direction::Plus,
+            Needle::new(NeedleKind::FrontHook, width),
+            carrier.into(),
+        ));
+        self.emit(Op::Xfer(
+            Needle::new(NeedleKind::FrontHook, width - 2),
+            Needle::new(NeedleKind::BackHook, width - 2),
+        ));
+        self.emit(Op::Rack(1.0.into()));
+        self.emit(Op::Xfer(
+            Needle::new(NeedleKind::BackHook, width - 2),
+            Needle::new(NeedleKind::FrontHook, width - 1),
+        ));
+        self.emit(Op::Rack(0.0.into()));
+        // add bigger loop to help pull finishing tag through
+        self.emit(Op::Knit(
+            Direction::Plus,
+            Needle::new(NeedleKind::FrontHook, width - 4),
+            carrier.into(),
+        ));
+        self.emit(Op::Knit(
+            Direction::Plus,
+            Needle::new(NeedleKind::FrontHook, width - 1),
+            carrier.into(),
+        ));
+        self.emit(Op::Knit(
+            Direction::Minus,
+            Needle::new(NeedleKind::BackHook, width - 2),
+            carrier.into(),
+        ));
+        self.emit(Op::Speed(1));
+        self.emit(Op::Knit(
+            Direction::Plus,
+            Needle::new(NeedleKind::FrontHook, width - 1),
+            carrier.into(),
+        ));
+        self.emit(Op::Knit(
+            Direction::Minus,
+            Needle::new(NeedleKind::BackHook, width - 2),
+            carrier.into(),
+        ));
+        self.emit(Op::Speed(7));
+        self.emit(Op::Drop(Needle::new(NeedleKind::FrontHook, width - 4)));
+        self.emit(Op::Speed(1));
+        for _ in 0..20 {
+            self.emit(Op::Knit(
+                Direction::Plus,
+                Needle::new(NeedleKind::FrontHook, width - 1),
+                carrier.into(),
+            ));
+            self.emit(Op::Knit(
+                Direction::Minus,
+                Needle::new(NeedleKind::BackHook, width - 2),
+                carrier.into(),
+            ));
+        }
+    }
+
     pub fn tube(
         &mut self,
         carrier: Carrier,
