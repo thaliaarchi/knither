@@ -3,9 +3,31 @@ from pathlib import Path
 
 from PIL import Image, ImageOps
 
+COLORS = {
+    "green": (128, 169, 109),
+    "dark green": (49, 85, 89),
+    "salmon": (199, 103, 92),
+    "purple": (43, 29, 89),
+    "lavender": (186, 172, 229),
+    "light blue": (175, 213, 251),
+    "navy": (9, 12, 27),
+    "red": (82, 18, 12),
+    "white": (255, 255, 255),
+    "black": (1, 1, 1),
+}
+
+PALETTES = {
+    "palette1": [
+        COLORS["dark green"],
+        COLORS["salmon"],
+        COLORS["light blue"],
+        COLORS["red"],
+    ],
+}
+
 
 def prepare(img: Image.Image, width: int | None, aspect: float, stretch: bool) -> Image.Image:
-    img = img.convert("L")
+    img = img.convert("RGB")
     width = width or img.width
     rows = max(1, round(width * img.height / img.width * aspect))
     if (width, rows) != img.size:
@@ -15,45 +37,51 @@ def prepare(img: Image.Image, width: int | None, aspect: float, stretch: bool) -
     return img
 
 
-def dither(img: Image.Image, levels: int) -> Image.Image:
-    greys = [round(i * 255 / (levels - 1)) for i in range(levels)]
+def dither(img: Image.Image, colors: list[tuple[int, int, int]]) -> Image.Image:
     palette = Image.new("P", (1, 1))
-    palette.putpalette([g for g in greys for _ in range(3)])
-    return img.convert("RGB").quantize(palette=palette, dither=Image.Dither.FLOYDSTEINBERG)
+    palette.putpalette([c for rgb in colors for c in rgb])
+    return img.quantize(palette=palette, dither=Image.Dither.FLOYDSTEINBERG)
 
 
-def write_indices(img: Image.Image, path: str) -> None:
-    data = img.tobytes()
+RGB = tuple[int, int, int]
+
+
+def write_image(img: Image.Image, colors: list[RGB], path: str) -> None:
+    """Write one `<hex6> <name>` line per palette color, a blank line, `<w> <h>`, then index rows."""
+    names = {rgb: name for name, rgb in COLORS.items()}
     w = img.width
-    rows = (" ".join(map(str, data[y * w : (y + 1) * w])) for y in range(img.height))
-    Path(path).write_text("\n".join(rows) + "\n")
+    data = img.tobytes()
+    lines = [f"{bytes(rgb).hex()} {names.get(rgb, f'color{i}')}" for i, rgb in enumerate(colors)]
+    lines += ["", f"{w} {img.height}"]
+    lines += [" ".join(map(str, data[y * w : (y + 1) * w])) for y in range(img.height)]
+    Path(path).write_text("\n".join(lines) + "\n")
 
 
 def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("input")
-    p.add_argument("output")
-    p.add_argument("-n", "--levels", type=int, default=2)
+    p.add_argument("output", nargs="?")
+    p.add_argument("-p", "--palette", choices=PALETTES, default="primary")
     p.add_argument("-w", "--width", type=int)
     p.add_argument("-a", "--aspect", type=float, default=1.0)
+    p.add_argument("--no-stretch", action="store_true")
     args = p.parse_args()
 
-    if args.levels < 2:
-        p.error("--levels must be at least 2")
-    if args.levels > 256:
-        p.error("--levels must be at most 256")
     if args.width is not None and (args.width < 2 or args.width % 2):
         p.error("--width must be even and at least 2")
     if args.aspect <= 0:
         p.error("--aspect must be positive")
 
+    output = args.output or str(Path(args.input).with_suffix(".ppm"))
+    if Path(output).resolve() == Path(args.input).resolve():
+        p.error("output would overwrite input; pass an output path")
     img = prepare(Image.open(args.input), args.width, args.aspect, not args.no_stretch)
-    out = dither(img, args.levels)
+    out = dither(img, PALETTES[args.palette])
 
-    if Path(args.output).suffix.lower() == ".txt":
-        write_indices(out, args.output)
+    if Path(output).suffix.lower() == ".txt":
+        write_image(out, PALETTES[args.palette], output)
     else:
-        out.convert("L").save(args.output)
+        out.convert("RGB").save(output)
 
 
 if __name__ == "__main__":
