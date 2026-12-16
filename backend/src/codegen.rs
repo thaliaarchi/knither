@@ -272,6 +272,90 @@ impl Builder {
         ));
     }
 
+    /// Introduce all carriers.
+    pub fn intro_carriers(&mut self, start_carrier: Carrier, width: i32) {
+        assert!(self.carriers.contains(start_carrier));
+        assert!(width >= 2);
+        // Fancy introduction to hide introduction lines and add a small
+        // loop for a rod to keep the picture spread out for display.
+        for (i, c) in self.carriers.iter().enumerate() {
+            if c == start_carrier {
+                continue;
+            }
+            self.emit(Op::InHook(c.into()));
+
+            // Back side of the loop (new color):
+            // Yarn insertion needs to start with a front knit.
+            self.emit(Op::Knit(
+                Direction::Minus,
+                Needle::new(NeedleKind::FrontHook, width),
+                c.into(),
+            ));
+            // E-wrap one needle.
+            self.emit(Op::Knit(
+                Direction::Plus,
+                Needle::new(NeedleKind::BackHook, width - 1),
+                c.into(),
+            ));
+            for n in (0..width - 1).rev() {
+                self.emit(Op::Knit(
+                    Direction::Minus,
+                    Needle::new(NeedleKind::BackHook, n),
+                    c.into(),
+                ));
+            }
+            for n in 0..width {
+                self.emit(Op::Knit(
+                    Direction::Plus,
+                    Needle::new(NeedleKind::BackHook, n),
+                    c.into(),
+                ));
+            }
+            if i % 2 == 1 {
+                // Put odd carriers on the left.
+                self.emit(Op::ReleaseHook(c.into()));
+                for n in (0..width).rev() {
+                    self.emit(Op::Knit(
+                        Direction::Minus,
+                        Needle::new(NeedleKind::BackHook, n),
+                        c.into(),
+                    ));
+                }
+            } else {
+                // Leave even carriers on the right.
+                self.emit(Op::Miss(
+                    Direction::Plus,
+                    Needle::new(NeedleKind::FrontHook, width),
+                    c.into(),
+                ));
+                self.emit(Op::ReleaseHook(c.into()));
+            }
+            // Drop the insertion holding stitch.
+            self.emit(Op::Drop(Needle::new(NeedleKind::FrontHook, width)));
+
+            // Front side of the loop (base/background color).
+            for n in (0..width).rev() {
+                self.emit(Op::Knit(
+                    Direction::Minus,
+                    Needle::new(NeedleKind::FrontHook, n),
+                    start_carrier.into(),
+                ));
+            }
+            for n in 0..width {
+                self.emit(Op::Knit(
+                    Direction::Plus,
+                    Needle::new(NeedleKind::FrontHook, n),
+                    start_carrier.into(),
+                ));
+            }
+            self.emit(Op::Miss(
+                Direction::Plus,
+                Needle::new(NeedleKind::FrontHook, width),
+                start_carrier.into(),
+            ));
+        }
+    }
+
     pub fn bind_off(&mut self, carrier: Carrier, width: i32) {
         assert!(self.carriers.contains(carrier));
         self.combine_beds(carrier, width);
