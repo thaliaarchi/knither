@@ -20,7 +20,9 @@ pub struct Builder {
     /// Map from carrier number to yarn header string.
     yarns: Vec<(Carrier, String)>,
     carriers: EnumSet<Carrier>,
+    image: Vec<Vec<Carrier>>,
     ops: Vec<Op>,
+    stitch_state_rib: bool,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -39,7 +41,9 @@ impl Builder {
         Builder {
             yarns,
             carriers,
+            image: Vec::new(),
             ops: Vec::new(),
+            stitch_state_rib: false,
         }
     }
 
@@ -354,6 +358,85 @@ impl Builder {
                 start_carrier.into(),
             ));
         }
+        // Once we have enough waste yarn, make the roller pull the piece down
+        // to provide tension and stop floats from bubbling too much.
+        self.emit(Op::SubRoller(4));
+    }
+
+    /// Select and emit the stitch state required for the next Jacquard stitch.
+    pub fn set_stitch_state(&mut self, color: Carrier, x: usize, y: usize, going_left: bool) {
+        let next_stitch_state_rib = self.is_next_stitch_rib(color, x, y, going_left);
+        if next_stitch_state_rib != self.stitch_state_rib {
+            self.emit(Op::Stitch(if next_stitch_state_rib { 102 } else { 103 }));
+        }
+        self.stitch_state_rib = next_stitch_state_rib;
+    }
+
+    /// Decide whether the local color density calls for rib stitching.
+    fn is_next_stitch_rib(&self, color: Carrier, x: usize, y: usize, going_left: bool) -> bool {
+        const DISTANCE: usize = 10;
+        const THRESHOLD: usize = 7;
+        let width = self.image[y].len();
+
+        if going_left {
+            // Don't change stitch state near the edge.
+            if x < THRESHOLD {
+                return self.stitch_state_rib;
+            }
+            let here_amount = self.color_amount(color, x, y, true);
+            let next_amount = self.color_amount(color, x - 1, y, true);
+            if x == width - 1 {
+                // A stitch change is free at the edge.
+                if here_amount >= next_amount {
+                    here_amount >= THRESHOLD
+                } else {
+                    here_amount > DISTANCE - THRESHOLD
+                }
+            } else if !self.stitch_state_rib {
+                here_amount >= THRESHOLD && here_amount >= next_amount
+            } else {
+                here_amount > DISTANCE - THRESHOLD || here_amount > next_amount
+            }
+        } else {
+            // Don't change stitch state near the edge.
+            if x.saturating_add(THRESHOLD) >= width {
+                return self.stitch_state_rib;
+            }
+            let here_amount = self.color_amount(color, x, y, false);
+            let next_amount = self.color_amount(color, x + 1, y, false);
+            if x == 0 {
+                // A stitch change is free at the edge.
+                if here_amount >= next_amount {
+                    here_amount >= THRESHOLD
+                } else {
+                    here_amount > DISTANCE - THRESHOLD
+                }
+            } else if !self.stitch_state_rib {
+                here_amount >= THRESHOLD && here_amount >= next_amount
+            } else {
+                here_amount > DISTANCE - THRESHOLD || here_amount > next_amount
+            }
+        }
+    }
+
+    /// Count occurrences of the color in the next window of pixels.
+    fn color_amount(&self, color: Carrier, x: usize, y: usize, going_left: bool) -> usize {
+        const DISTANCE: usize = 10;
+        let row = &self.image[y];
+        let start = if going_left {
+            (x + 1).saturating_sub(DISTANCE)
+        } else {
+            x
+        };
+        let end = if going_left {
+            (x + 1).min(row.len())
+        } else {
+            (x + DISTANCE).min(row.len())
+        };
+        row[start..end]
+            .iter()
+            .filter(|&&pixel| pixel == color)
+            .count()
     }
 
     pub fn bind_off(&mut self, carrier: Carrier, width: i32) {
@@ -365,7 +448,7 @@ impl Builder {
     }
 
     // Transfer to front and knit once to combine top, leaving one loop per needle
-    pub fn combine_beds(&mut self, carrier: Carrier, width: i32) {
+    fn combine_beds(&mut self, carrier: Carrier, width: i32) {
         assert!(self.carriers.contains(carrier));
         self.emit(Op::Rack(0.0.into()));
         for n in 0..width {
@@ -383,7 +466,7 @@ impl Builder {
         }
     }
 
-    pub fn two_stitch_bind_off(&mut self, carrier: Carrier, width: i32) {
+    fn two_stitch_bind_off(&mut self, carrier: Carrier, width: i32) {
         assert!(self.carriers.contains(carrier));
         assert!(width >= 2);
         self.emit(Op::Stitch(104));
@@ -429,7 +512,7 @@ impl Builder {
     }
 
     // Finishing tag/chain
-    pub fn finishing_tag(&mut self, carrier: Carrier, width: i32) {
+    fn finishing_tag(&mut self, carrier: Carrier, width: i32) {
         assert!(self.carriers.contains(carrier));
         assert!(width >= 4);
         self.emit(Op::Stitch(103));
