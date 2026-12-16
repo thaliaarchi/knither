@@ -17,7 +17,7 @@ COLORS = {
 }
 
 PALETTES = {
-    "palette1": [
+    "arch": [
         COLORS["dark green"],
         COLORS["salmon"],
         COLORS["light blue"],
