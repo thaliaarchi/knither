@@ -363,6 +363,91 @@ impl Builder {
         self.emit(Op::SubRoller(4));
     }
 
+    /// Knit the image using bird's-eye Jacquard passes.
+    pub fn birdseye_jacquard(&mut self) {
+        let width = self.image[0].len();
+        assert!(width > 0);
+        assert!(self.image.iter().all(|row| row.len() == width));
+
+        let mut colors = EnumSet::new();
+        for row in &self.image {
+            for &color in row {
+                colors.insert(color);
+            }
+        }
+        assert!(self.carriers.is_superset(colors));
+        let color_count = colors.len();
+
+        for y in (0..self.image.len()).rev() {
+            for visit_index in 0..color_count {
+                // On even rows, visit each odd-indexed carrier immediately
+                // before its even-indexed neighbor. Leave an unpaired final
+                // carrier in place for palettes with an odd number of colors.
+                let color_index = if y % 2 == 0 && visit_index + 1 < color_count {
+                    visit_index ^ 1
+                } else {
+                    visit_index
+                };
+                let color = colors.iter().nth(color_index).unwrap();
+                let going_left = (y + color_index) % 2 == 1;
+
+                if going_left {
+                    for x in (0..width).rev() {
+                        self.set_stitch_state(color, x, y, true);
+                        if (x + y) % color_count == color_index {
+                            self.emit(Op::Knit(
+                                Direction::Minus,
+                                Needle::new(NeedleKind::BackHook, x as i32),
+                                color.into(),
+                            ));
+                        }
+                        if self.image[y][x] == color {
+                            self.emit(Op::Knit(
+                                Direction::Minus,
+                                Needle::new(NeedleKind::FrontHook, x as i32),
+                                color.into(),
+                            ));
+                        }
+                    }
+                    if self.image[y][0] != color {
+                        self.emit(Op::Miss(
+                            Direction::Minus,
+                            Needle::new(NeedleKind::BackHook, 0),
+                            color.into(),
+                        ));
+                    }
+                } else {
+                    for x in 0..width {
+                        self.set_stitch_state(color, x, y, false);
+                        if self.image[y][x] == color {
+                            self.emit(Op::Knit(
+                                Direction::Plus,
+                                Needle::new(NeedleKind::FrontHook, x as i32),
+                                color.into(),
+                            ));
+                        }
+                        if (x + y) % color_count == color_index {
+                            self.emit(Op::Knit(
+                                Direction::Plus,
+                                Needle::new(NeedleKind::BackHook, x as i32),
+                                color.into(),
+                            ));
+                        }
+                    }
+                    if self.image[y][width - 1] != color
+                        && (width - 1 + y) % color_count != color_index
+                    {
+                        self.emit(Op::Miss(
+                            Direction::Plus,
+                            Needle::new(NeedleKind::BackHook, (width - 1) as i32),
+                            color.into(),
+                        ));
+                    }
+                }
+            }
+        }
+    }
+
     /// Select and emit the stitch state required for the next Jacquard stitch.
     pub fn set_stitch_state(&mut self, color: Carrier, x: usize, y: usize, going_left: bool) {
         let next_stitch_state_rib = self.is_next_stitch_rib(color, x, y, going_left);
