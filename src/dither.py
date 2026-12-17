@@ -3,18 +3,26 @@ from pathlib import Path
 
 from PIL import Image, ImageOps
 
+RGB = tuple[int, int, int]
+
 COLORS = {
-    "green": (128, 169, 109),
-    "dark green": (49, 85, 89),
-    "salmon": (199, 103, 92),
-    "purple": (43, 29, 89),
-    "lavender": (186, 172, 229),
-    "light blue": (175, 213, 251),
-    "navy": (9, 12, 27),
-    "red": (82, 18, 12),
-    "white": (255, 255, 255),
-    "black": (1, 1, 1),
+    "green": "#80a96d",
+    "dark green": "#315559",
+    "salmon": "#c7675c",
+    "purple": "#2b1d59",
+    "lavender": "#baace5",
+    "light blue": "#afd5fb",
+    "navy": "#090c1b",
+    "red": "#52120c",
+    "white": "#ffffff",
+    "black": "#010101",
 }
+
+
+def rgb(hex_color: str) -> RGB:
+    red, green, blue = bytes.fromhex(hex_color.removeprefix("#"))
+    return red, green, blue
+
 
 def prepare(img: Image.Image, width: int | None, aspect: float, stretch: bool) -> Image.Image:
     img = img.convert("RGB")
@@ -33,12 +41,9 @@ def dither(img: Image.Image, colors: list[tuple[int, int, int]]) -> Image.Image:
     return img.quantize(palette=palette, dither=Image.Dither.FLOYDSTEINBERG)
 
 
-RGB = tuple[int, int, int]
-
-
 def write_image(img: Image.Image, colors: list[RGB], path: str) -> None:
     """Write one `"#" <hex6> <name>` line per palette color, a blank line, `<w> <h>`, then index rows."""
-    names = {rgb: name for name, rgb in COLORS.items()}
+    names = {rgb(hex_color): name for name, hex_color in COLORS.items()}
     w = img.width
     data = img.tobytes()
     lines = [f"#{bytes(rgb).hex()} {names.get(rgb, f'color{i}')}" for i, rgb in enumerate(colors)]
@@ -63,7 +68,7 @@ def main() -> None:
     if args.aspect <= 0:
         p.error("--aspect must be positive")
     try:
-        palette = [COLORS[name.strip()] for name in args.palette.split(",")]
+        palette = [rgb(COLORS[name.strip()]) for name in args.palette.split(",")]
     except KeyError as error:
         p.error(f"unknown color: {error.args[0]}")
 
