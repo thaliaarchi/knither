@@ -18,10 +18,10 @@ COLORS = {
 
 PALETTES = {
     "arch": [
-        COLORS["dark green"],
-        COLORS["salmon"],
-        COLORS["light blue"],
         COLORS["red"],
+        COLORS["salmon"],
+        COLORS["dark green"],
+        COLORS["light blue"],
     ],
 }
 

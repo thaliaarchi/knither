@@ -385,8 +385,8 @@ impl Builder {
             }
         }
         let color_count = colors.len();
-        let end_color_back = 2;
-        let end_color_front = 1;
+        let end_color_back = 1;
+        let end_color_front = 0;
         let end_carrier_back = colors.iter().nth(end_color_back).unwrap();
         let end_carrier_front = colors.iter().nth(end_color_front).unwrap();
 
