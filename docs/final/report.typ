@@ -22,11 +22,10 @@ For simplicity, we will use 4 colors for the entire image without dynamically sw
     caption: [The palette of 10 yarn colors.],
 )
 
-To reduce the input image to the 4-color palette, we use a technique called dithering.
-
-TODO: Scales the input image to the desired width
-
-TODO: Floyd--Steinberg dithering
+To process the image, we first resize the image to the desired width using Pillow's Lancozs implementation.
+Lancozs resamples an image by assigning each output pixel to be a weighted average of the nearby source pixels.
+We then reduce the image to 4 colors using Pillow's Floyd--Steinberg dithering algorithm.
+Floyd--Steinberg dithering processes each pixel from left-to-right, top-to-bottom, first choosing the closest color in the palette to the pixel color, and then distributing the error (origin - chosen), to the neighboring unprocessed pixels. 
 
 The number of possible palette combinations is $binom(10, 4) = 210$, which is small enough to manually inspect.
 A small script, `compare.py`, runs the dithering algorithm on all possible palettes and produces an image to visualize them all at once.
