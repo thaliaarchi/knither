@@ -1,7 +1,7 @@
-#52120c red
-#c7675c salmon
-#315559 dark green
-#afd5fb light blue
+#52120c red old
+#c7675c salmon old
+#315559 dark green old
+#afd5fb light blue old
 
 48 32
 3 3 2 3 3 3 2 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3

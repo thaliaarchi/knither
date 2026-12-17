@@ -1,9 +1,9 @@
 #!/bin/sh -e
 
 for image_width in \
-    delicate-arch.jpg:'red,salmon,dark green,light blue':48 \
-    delicate-arch.jpg:'red,salmon,dark green,light blue':102 \
-    delicate-arch.jpg:'red,salmon,dark green,light blue':320
+    delicate-arch.jpg:'red old,salmon old,dark green old,light blue old':48 \
+    delicate-arch.jpg:'red old,salmon old,dark green old,light blue old':102 \
+    delicate-arch.jpg:'red old,salmon old,dark green old,light blue old':320
 do
     filename="${image_width%%:*}"
     palette="${image_width#*:}"

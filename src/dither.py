@@ -6,16 +6,27 @@ from PIL import Image, ImageOps
 RGB = tuple[int, int, int]
 
 COLORS = {
-    "green": "#80a96d",
-    "dark green": "#315559",
-    "salmon": "#c7675c",
-    "purple": "#2b1d59",
-    "lavender": "#baace5",
-    "light blue": "#afd5fb",
-    "navy": "#090c1b",
-    "red": "#52120c",
-    "white": "#ffffff",
-    "black": "#010101",
+    "green": "#84c559",
+    "dark green": "#006358",
+    "salmon": "#e05940",
+    "purple": "#6d1e7c",
+    "lavender": "#c996ba",
+    "light blue": "#b4eff4",
+    "navy": "#252737",
+    "red": "#c90000",
+    "white": "#f7e1c0",
+    "black": "#1e190c",
+
+    "green old": "#80a96d",
+    "dark green old": "#315559",
+    "salmon old": "#c7675c",
+    "purple old": "#2b1d59",
+    "lavender old": "#baace5",
+    "light blue old": "#afd5fb",
+    "navy old": "#090c1b",
+    "red old": "#52120c",
+    "white old": "#ffffff",
+    "black old": "#010101",
 }
 
 
