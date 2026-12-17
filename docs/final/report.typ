@@ -19,7 +19,7 @@ For simplicity, we will use 4 colors for the entire image without dynamically sw
 To process the image, we first resize the image to the desired width using Pillow's Lancozs implementation.
 Lancozs resamples an image by assigning each output pixel to be a weighted average of the nearby source pixels.
 We then reduce the image to 4 colors using Pillow's Floyd--Steinberg dithering algorithm.
-Floyd--Steinberg dithering processes each pixel from left-to-right, top-to-bottom, first choosing the closest color in the palette to the pixel color, and then distributing the error (origin - chosen), to the neighboring unprocessed pixels. 
+Floyd--Steinberg dithering processes each pixel from left-to-right, top-to-bottom, first choosing the closest color in the palette to the pixel color, and then distributing the error (origin - chosen), to the neighboring unprocessed pixels.
 
 We output the dithered image using a simple file, similar to [PGM](https://en.wikipedia.org/wiki/Netpbm), but with a palette. Briefly, its grammar is:
 
@@ -149,19 +149,30 @@ knit - f302 2
 
 = Fabrication
 
+We started by fabricating a small 48 x 32 design. We did not specifically choose the colors of the top and bottom bands, so we modified our code to use red for future fabrication.
+
+#figure(
+    image("fabricated_test.jpg", width: 70%),
+    caption: [Test fabrication.],
+)
+
 We fabricated the Delicate Arch design in three sizes: 48 x 32, 102 x 68, and 320 x 214.
 
 #figure(
-    image("fabricated_all.jpg"),
+    image("fabricated_all.jpg", width: 70%),
     caption: [Fabricated Delicate Arch designs in three sizes.],
 )
+
+The back is a Jacquard birds-eye pattern, which, unintentionally, reveals the front design:
+
 #figure(
-    image("fabricated_all.jpg"),
+    image("fabricated_back.jpg", width: 70%),
     caption: [Back of large Delicate Arch.],
-)
-#figure(
-    image("fabricated_broken_yarn.jpg"),
-    caption: [Broken yarn in large Delicate Arch.],
 )
 
 The yarn broke partway through fabricating the sky of the large design. This was corrected and does not significantly detract from the final design.
+
+#figure(
+    image("fabricated_broken_yarn.jpg", width: 70%),
+    caption: [Broken yarn in large Delicate Arch.],
+)
