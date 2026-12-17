@@ -373,7 +373,7 @@ impl Builder {
     }
 
     /// Knit the image using bird's-eye Jacquard passes.
-    pub fn birdseye_jacquard(&mut self) {
+    pub fn birdseye_jacquard(&mut self) -> Carrier {
         let width = self.image[0].len();
         assert!(width > 0);
         assert!(self.image.iter().all(|row| row.len() == width));
@@ -385,6 +385,10 @@ impl Builder {
             }
         }
         let color_count = colors.len();
+        let end_color_back = 2;
+        let end_color_front = 1;
+        let end_carrier_back = colors.iter().nth(end_color_back).unwrap();
+        let end_carrier_front = colors.iter().nth(end_color_front).unwrap();
 
         for y in (0..self.image.len()).rev() {
             for visit_index in 0..color_count {
@@ -452,8 +456,122 @@ impl Builder {
                         ));
                     }
                 }
+
+                // Outhook right end yarns on their last row.
+                if y == 0
+                    && color_index != end_color_front
+                    && color_index != end_color_back
+                    && color_index % 2 == 0
+                {
+                    self.emit(Op::OutHook(color.into()));
+                }
             }
         }
+
+        // Outhook left end yarns.
+        let mut extra_front_rows: usize = 0;
+        for (color_index, color) in colors.iter().enumerate() {
+            if color_index != end_color_front
+                && color_index != end_color_back
+                && color_index % 2 == 1
+            {
+                for n in 0..width {
+                    self.emit(Op::Knit(
+                        Direction::Plus,
+                        Needle::new(NeedleKind::BackHook, n as i32),
+                        color.into(),
+                    ));
+                }
+                self.emit(Op::OutHook(color.into()));
+                extra_front_rows += 1;
+            }
+        }
+
+        // Fancy picture spreading rod loop for the top as well.
+        if self.stitch_state_rib {
+            self.emit(Op::Stitch(103));
+        }
+        if end_color_back % 2 == 1 {
+            for n in 0..width {
+                self.emit(Op::Knit(
+                    Direction::Plus,
+                    Needle::new(NeedleKind::BackHook, n as i32),
+                    end_carrier_back.into(),
+                ));
+            }
+        }
+        if end_color_front % 2 == 1 {
+            for n in 0..width {
+                self.emit(Op::Knit(
+                    Direction::Plus,
+                    Needle::new(NeedleKind::FrontHook, n as i32),
+                    end_carrier_front.into(),
+                ));
+            }
+        }
+        for _ in 0..extra_front_rows.div_ceil(2) {
+            for n in (0..width).rev() {
+                self.emit(Op::Knit(
+                    Direction::Minus,
+                    Needle::new(NeedleKind::FrontHook, n as i32),
+                    end_carrier_front.into(),
+                ));
+            }
+            for n in 0..width {
+                self.emit(Op::Knit(
+                    Direction::Plus,
+                    Needle::new(NeedleKind::FrontHook, n as i32),
+                    end_carrier_front.into(),
+                ));
+            }
+        }
+        for _ in 0..3 {
+            for n in (0..width).rev() {
+                self.emit(Op::Knit(
+                    Direction::Minus,
+                    Needle::new(NeedleKind::FrontHook, n as i32),
+                    end_carrier_front.into(),
+                ));
+            }
+            for n in 0..width {
+                self.emit(Op::Knit(
+                    Direction::Plus,
+                    Needle::new(NeedleKind::FrontHook, n as i32),
+                    end_carrier_front.into(),
+                ));
+            }
+            for n in (0..width).rev() {
+                self.emit(Op::Knit(
+                    Direction::Minus,
+                    Needle::new(NeedleKind::BackHook, n as i32),
+                    end_carrier_back.into(),
+                ));
+            }
+            for n in 0..width {
+                self.emit(Op::Knit(
+                    Direction::Plus,
+                    Needle::new(NeedleKind::BackHook, n as i32),
+                    end_carrier_back.into(),
+                ));
+            }
+        }
+        self.emit(Op::OutHook(end_carrier_back.into()));
+        for n in (0..width).rev() {
+            self.emit(Op::Knit(
+                Direction::Minus,
+                Needle::new(NeedleKind::BackHook, n as i32),
+                end_carrier_front.into(),
+            ));
+        }
+        for n in 0..width {
+            self.emit(Op::Knit(
+                Direction::Plus,
+                Needle::new(NeedleKind::FrontHook, n as i32),
+                end_carrier_front.into(),
+            ));
+        }
+
+        end_carrier_front
     }
 
     /// Select and emit the stitch state required for the next Jacquard stitch.

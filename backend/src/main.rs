@@ -53,7 +53,7 @@ fn main() {
     let mut builder = Builder::new(yarns, pixels);
     builder.cast_on(start_carrier, width);
     builder.intro_carriers(start_carrier, width);
-    builder.birdseye_jacquard();
-    builder.bind_off(start_carrier, width);
+    let end_carrier_front = builder.birdseye_jacquard();
+    builder.bind_off(end_carrier_front, width);
     print!("{builder}");
 }
