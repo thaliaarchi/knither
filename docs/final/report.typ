@@ -2,12 +2,6 @@
 
 Thalia Archibald and Jonas Regehr
 
-- What you implemented
-- How you implemented it
-- What you fabricated (with pictures!)
-- How you fabricated it
-- Challenges you encountered, and how you dealt with them
-
 We implemented a pipeline for machine-knitting 2D swatches of arbitrary images.
 It is divided into two stages, a Python frontend for pre-processing and a Rust backend for converting to Knitout operations.
 
@@ -91,3 +85,74 @@ pub enum Op {
     LoopEnd(u8),
 }
 ```
+
+Upon that, we built up some simple abstractions like knitting a row or a tube, which were then combined to produce the final sheets:
+
+```rust
+pub fn waste_yarn_tube(&mut self, carrier: Carrier, width: i32) {
+    assert!(self.carriers.contains(carrier));
+    self.tube(carrier, width, 20, LeftRight::Right, true);
+    self.emit(Op::Rack(0.0.into()));
+    for n in 0..width {
+        self.xfer(back(n), front(n));
+    }
+    self.row(Minus, front, 0..width, carrier);
+    self.row(Plus, front, 0..width, carrier);
+    self.miss(Plus, front(width), carrier);
+    self.emit(Op::Rack(0.25.into()));
+}
+```
+
+The result is a Knitout file that starts as such:
+
+```knitout
+;!knitout-2
+;;Carriers: 1 2 3 4 5 6 7 8 9 10
+;;Yarn-1: Nylon draw thread
+;;Yarn-2: #52120c red old
+;;Yarn-3: #c7675c salmon old
+;;Yarn-4: #315559 dark green old
+;;Yarn-5: #afd5fb light blue old
+x-stitch-number 50
+inhook 2
+knit - f318 2
+x-stitch-number 53
+knit - b319 2
+knit - f318 2
+knit - b317 2
+knit - f316 2
+knit - b315 2
+knit - f314 2
+knit - b313 2
+knit - f312 2
+knit - b311 2
+knit - f310 2
+knit - b309 2
+knit - f308 2
+knit - b307 2
+knit - f306 2
+knit - b305 2
+knit - f304 2
+knit - b303 2
+knit - f302 2
+...
+```
+
+= Fabrication
+
+We fabricated the Delicate Arch design in three sizes: 48 x 32, 102 x 68, and 320 x 214.
+
+#figure(
+    image("fabricated_all.jpg"),
+    caption: [Fabricated Delicate Arch designs in three sizes.],
+)
+#figure(
+    image("fabricated_all.jpg"),
+    caption: [Back of large Delicate Arch.],
+)
+#figure(
+    image("fabricated_broken_yarn.jpg"),
+    caption: [Broken yarn in large Delicate Arch.],
+)
+
+The yarn broke partway through fabricating the sky of the large design. This was corrected and does not significantly detract from the final design.
