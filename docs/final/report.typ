@@ -21,6 +21,15 @@ Lancozs resamples an image by assigning each output pixel to be a weighted avera
 We then reduce the image to 4 colors using Pillow's Floyd--Steinberg dithering algorithm.
 Floyd--Steinberg dithering processes each pixel from left-to-right, top-to-bottom, first choosing the closest color in the palette to the pixel color, and then distributing the error (origin - chosen), to the neighboring unprocessed pixels. 
 
+We output the dithered image using a simple file, similar to [PGM](https://en.wikipedia.org/wiki/Netpbm), but with a palette. Briefly, its grammar is:
+
+```
+("#" <hex6> SP <name (arbitrary)> LF)*
+LF
+<width> SP <height> LF
+(<integer> (SP <integer>)* LF)*
+```
+
 The number of possible palette combinations is $binom(10, 4) = 210$, which is small enough to manually inspect.
 A small script, `compare.py`, runs the dithering algorithm on all possible palettes and produces an image to visualize them all at once.
 
