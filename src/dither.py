@@ -16,16 +16,6 @@ COLORS = {
     "black": (1, 1, 1),
 }
 
-PALETTES = {
-    "arch": [
-        COLORS["red"],
-        COLORS["salmon"],
-        COLORS["dark green"],
-        COLORS["light blue"],
-    ],
-}
-
-
 def prepare(img: Image.Image, width: int | None, aspect: float, stretch: bool) -> Image.Image:
     img = img.convert("RGB")
     width = width or img.width
@@ -61,27 +51,34 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("input")
     p.add_argument("output", nargs="?")
-    p.add_argument("-p", "--palette", choices=PALETTES, default="primary")
+    p.add_argument("-p", "--palette", required=True, help="comma-separated color names")
     p.add_argument("-w", "--width", type=int)
     p.add_argument("-a", "--aspect", type=float, default=1.0)
     p.add_argument("--no-stretch", action="store_true")
+    p.add_argument("--png", action="store_true", help="also write the dithered image as a PNG")
     args = p.parse_args()
 
     if args.width is not None and (args.width < 2 or args.width % 2):
         p.error("--width must be even and at least 2")
     if args.aspect <= 0:
         p.error("--aspect must be positive")
+    try:
+        palette = [COLORS[name.strip()] for name in args.palette.split(",")]
+    except KeyError as error:
+        p.error(f"unknown color: {error.args[0]}")
 
     output = args.output or str(Path(args.input).with_suffix(".ppm"))
     if Path(output).resolve() == Path(args.input).resolve():
         p.error("output would overwrite input; pass an output path")
     img = prepare(Image.open(args.input), args.width, args.aspect, not args.no_stretch)
-    out = dither(img, PALETTES[args.palette])
+    out = dither(img, palette)
 
     if Path(output).suffix.lower() == ".txt":
-        write_image(out, PALETTES[args.palette], output)
+        write_image(out, palette, output)
     else:
         out.convert("RGB").save(output)
+    if args.png and Path(output).suffix.lower() != ".png":
+        out.convert("RGB").save(Path(output).with_suffix(".png"))
 
 
 if __name__ == "__main__":
