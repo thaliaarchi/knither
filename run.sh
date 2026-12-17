@@ -1,6 +1,12 @@
 #!/bin/sh -e
 
-echo 'Processing delicate-arch-w320'
-uv run python src/dither.py images/delicate-arch-3768200_1280-2796926974.jpg images/delicate-arch-w320.txt --palette arch --width 320
-cargo run --quiet -- images/delicate-arch-w320.txt > images/delicate-arch-w320.k
-[ -d ../knitout-backend-swg ] && node ../knitout-backend-swg/knitout-to-dat.js images/delicate-arch-w320.k images/delicate-arch-w320.dat
+for image_width in delicate-arch.jpg:48 delicate-arch.jpg:102 delicate-arch.jpg:320; do
+    filename="${image_width%:*}"
+    width="${image_width#*:}"
+    output="${filename%.*}-w${width}"
+
+    echo "Processing $output"
+    uv run python src/dither.py "images/$filename" "images/$output.txt" --palette arch --width "$width"
+    cargo run --quiet -- "images/$output.txt" > "images/$output.k"
+    [ -d ../knitout-backend-swg ] && node ../knitout-backend-swg/knitout-to-dat.js "images/$output.k" "images/$output.dat"
+done
