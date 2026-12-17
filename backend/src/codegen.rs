@@ -1,8 +1,12 @@
-use std::fmt;
+use std::{fmt, ops::Range};
 
 use enumset::EnumSet;
 
-use crate::knitout::{Carrier, CarrierSet, Direction, Needle, NeedleKind, Op, PresserMode};
+use crate::knitout::{
+    Carrier, CarrierSet,
+    Direction::{self, Minus, Plus},
+    Needle, Op, PresserMode, back, front,
+};
 
 // Notes:
 // - Needle numbering:
@@ -73,94 +77,42 @@ impl Builder {
         self.emit(Op::Stitch(50));
         self.emit(Op::InHook(carrier.into()));
         // Yarn insertion needs to start with front knit.
-        self.emit(Op::Knit(
-            Direction::Minus,
-            Needle::new(NeedleKind::FrontHook, width - 2),
-            carrier.into(),
-        ));
+        self.knit(Minus, front(width - 2), carrier);
         self.emit(Op::Stitch(53));
         for n in (0..width).step_by(2).rev() {
-            self.emit(Op::Knit(
-                Direction::Minus,
-                Needle::new(NeedleKind::BackHook, n + 1),
-                carrier.into(),
-            ));
-            self.emit(Op::Knit(
-                Direction::Minus,
-                Needle::new(NeedleKind::FrontHook, n),
-                carrier.into(),
-            ));
+            self.knit(Minus, back(n + 1), carrier);
+            self.knit(Minus, front(n), carrier);
         }
         self.emit(Op::Stitch(54));
         self.emit(Op::PresserMode(PresserMode::On));
         for n in (0..width).step_by(2) {
-            self.emit(Op::Miss(
-                Direction::Plus,
-                Needle::new(NeedleKind::BackHook, n),
-                carrier.into(),
-            ));
-            self.emit(Op::Knit(
-                Direction::Plus,
-                Needle::new(NeedleKind::BackHook, n + 1),
-                carrier.into(),
-            ));
+            self.miss(Plus, back(n), carrier);
+            self.knit(Plus, back(n + 1), carrier);
         }
         self.emit(Op::Stitch(55));
         for n in (0..width).step_by(2).rev() {
-            self.emit(Op::Knit(
-                Direction::Minus,
-                Needle::new(NeedleKind::BackHook, n + 1),
-                carrier.into(),
-            ));
-            self.emit(Op::Miss(
-                Direction::Minus,
-                Needle::new(NeedleKind::FrontHook, n),
-                carrier.into(),
-            ));
+            self.knit(Minus, back(n + 1), carrier);
+            self.miss(Minus, front(n), carrier);
         }
         self.emit(Op::Stitch(56));
         self.emit(Op::PresserMode(PresserMode::Off));
 
         for n in (0..width).step_by(2) {
-            self.emit(Op::Knit(
-                Direction::Plus,
-                Needle::new(NeedleKind::FrontHook, n),
-                carrier.into(),
-            ));
+            self.knit(Plus, front(n), carrier);
         }
-        self.emit(Op::Miss(
-            Direction::Plus,
-            Needle::new(NeedleKind::FrontHook, width - 1),
-            carrier.into(),
-        ));
+        self.miss(Plus, front(width - 1), carrier);
 
         self.emit(Op::ReleaseHook(carrier.into()));
         self.emit(Op::Stitch(22));
         self.emit(Op::PresserMode(PresserMode::On));
         for n in (0..width).step_by(2).rev() {
-            self.emit(Op::Knit(
-                Direction::Minus,
-                Needle::new(NeedleKind::BackHook, n + 1),
-                carrier.into(),
-            ));
-            self.emit(Op::Miss(
-                Direction::Minus,
-                Needle::new(NeedleKind::FrontHook, n),
-                carrier.into(),
-            ));
+            self.knit(Minus, back(n + 1), carrier);
+            self.miss(Minus, front(n), carrier);
         }
         self.emit(Op::PresserMode(PresserMode::Off));
         for n in (0..width).step_by(2) {
-            self.emit(Op::Knit(
-                Direction::Plus,
-                Needle::new(NeedleKind::FrontHook, n),
-                carrier.into(),
-            ));
-            self.emit(Op::Miss(
-                Direction::Plus,
-                Needle::new(NeedleKind::BackHook, n + 1),
-                carrier.into(),
-            ));
+            self.knit(Plus, front(n), carrier);
+            self.miss(Plus, back(n + 1), carrier);
         }
     }
 
@@ -169,30 +121,11 @@ impl Builder {
         self.tube(carrier, width, 20, LeftRight::Right, true);
         self.emit(Op::Rack(0.0.into()));
         for n in 0..width {
-            self.emit(Op::Xfer(
-                Needle::new(NeedleKind::BackHook, n),
-                Needle::new(NeedleKind::FrontHook, n),
-            ));
+            self.xfer(back(n), front(n));
         }
-        for n in (0..width).rev() {
-            self.emit(Op::Knit(
-                Direction::Minus,
-                Needle::new(NeedleKind::FrontHook, n),
-                carrier.into(),
-            ));
-        }
-        for n in 0..width {
-            self.emit(Op::Knit(
-                Direction::Plus,
-                Needle::new(NeedleKind::FrontHook, n),
-                carrier.into(),
-            ));
-        }
-        self.emit(Op::Miss(
-            Direction::Plus,
-            Needle::new(NeedleKind::FrontHook, width),
-            carrier.into(),
-        ));
+        self.row(Minus, front, 0..width, carrier);
+        self.row(Plus, front, 0..width, carrier);
+        self.miss(Plus, front(width), carrier);
         self.emit(Op::Rack(0.25.into()));
     }
 
@@ -200,37 +133,13 @@ impl Builder {
     pub fn draw_thread(&mut self, carrier: Carrier, width: i32) {
         assert!(self.carriers.contains(carrier));
         self.emit(Op::InHook(carrier.into()));
-        self.emit(Op::Knit(
-            Direction::Minus,
-            Needle::new(NeedleKind::FrontHook, width),
-            carrier.into(),
-        ));
-        self.emit(Op::Knit(
-            Direction::Plus,
-            Needle::new(NeedleKind::FrontHook, width - 1),
-            carrier.into(),
-        ));
-        for n in (0..width - 1).rev() {
-            self.emit(Op::Knit(
-                Direction::Minus,
-                Needle::new(NeedleKind::FrontHook, n),
-                carrier.into(),
-            ));
-        }
-        for n in 0..width {
-            self.emit(Op::Knit(
-                Direction::Plus,
-                Needle::new(NeedleKind::FrontHook, n),
-                carrier.into(),
-            ));
-        }
-        self.emit(Op::Miss(
-            Direction::Plus,
-            Needle::new(NeedleKind::FrontHook, width),
-            carrier.into(),
-        ));
+        self.knit(Minus, front(width), carrier);
+        self.knit(Plus, front(width - 1), carrier);
+        self.row(Minus, front, 0..width - 1, carrier);
+        self.row(Plus, front, 0..width, carrier);
+        self.miss(Plus, front(width), carrier);
         self.emit(Op::ReleaseHook(carrier.into()));
-        self.emit(Op::Drop(Needle::new(NeedleKind::FrontHook, width)));
+        self.drop(front(width));
     }
 
     pub fn french_welt_cast_on(&mut self, carrier: Carrier, width: i32) {
@@ -238,49 +147,15 @@ impl Builder {
         self.emit(Op::Stitch(101));
         self.emit(Op::Rack(0.25.into()));
         for n in (0..width).rev() {
-            self.emit(Op::Knit(
-                Direction::Minus,
-                Needle::new(NeedleKind::BackHook, n),
-                carrier.into(),
-            ));
-            self.emit(Op::Knit(
-                Direction::Minus,
-                Needle::new(NeedleKind::FrontHook, n),
-                carrier.into(),
-            ));
+            self.knit(Minus, back(n), carrier);
+            self.knit(Minus, front(n), carrier);
         }
         self.emit(Op::Stitch(103));
-        self.emit(Op::Miss(
-            Direction::Plus,
-            Needle::new(NeedleKind::FrontHook, 0),
-            carrier.into(),
-        ));
-        for n in 1..width {
-            self.emit(Op::Knit(
-                Direction::Plus,
-                Needle::new(NeedleKind::FrontHook, n),
-                carrier.into(),
-            ))
-        }
-        for n in (0..width).rev() {
-            self.emit(Op::Knit(
-                Direction::Minus,
-                Needle::new(NeedleKind::BackHook, n),
-                carrier.into(),
-            ))
-        }
-        for n in 0..width {
-            self.emit(Op::Knit(
-                Direction::Plus,
-                Needle::new(NeedleKind::FrontHook, n),
-                carrier.into(),
-            ))
-        }
-        self.emit(Op::Miss(
-            Direction::Plus,
-            Needle::new(NeedleKind::FrontHook, width),
-            carrier.into(),
-        ));
+        self.miss(Plus, front(0), carrier);
+        self.row(Plus, front, 1..width, carrier);
+        self.row(Minus, back, 0..width, carrier);
+        self.row(Plus, front, 0..width, carrier);
+        self.miss(Plus, front(width), carrier);
     }
 
     /// Introduce all carriers.
@@ -299,73 +174,27 @@ impl Builder {
 
             // Back side of the loop (new color):
             // Yarn insertion needs to start with a front knit.
-            self.emit(Op::Knit(
-                Direction::Minus,
-                Needle::new(NeedleKind::FrontHook, width),
-                c.into(),
-            ));
+            self.knit(Minus, front(width), c);
             // E-wrap one needle.
-            self.emit(Op::Knit(
-                Direction::Plus,
-                Needle::new(NeedleKind::BackHook, width - 1),
-                c.into(),
-            ));
-            for n in (0..width - 1).rev() {
-                self.emit(Op::Knit(
-                    Direction::Minus,
-                    Needle::new(NeedleKind::BackHook, n),
-                    c.into(),
-                ));
-            }
-            for n in 0..width {
-                self.emit(Op::Knit(
-                    Direction::Plus,
-                    Needle::new(NeedleKind::BackHook, n),
-                    c.into(),
-                ));
-            }
+            self.knit(Plus, back(width - 1), c);
+            self.row(Minus, back, 0..width - 1, c);
+            self.row(Plus, back, 0..width, c);
             if i % 2 == 1 {
                 // Put odd carriers on the left.
                 self.emit(Op::ReleaseHook(c.into()));
-                for n in (0..width).rev() {
-                    self.emit(Op::Knit(
-                        Direction::Minus,
-                        Needle::new(NeedleKind::BackHook, n),
-                        c.into(),
-                    ));
-                }
+                self.row(Minus, back, 0..width, c);
             } else {
                 // Leave even carriers on the right.
-                self.emit(Op::Miss(
-                    Direction::Plus,
-                    Needle::new(NeedleKind::FrontHook, width),
-                    c.into(),
-                ));
+                self.miss(Plus, front(width), c);
                 self.emit(Op::ReleaseHook(c.into()));
             }
             // Drop the insertion holding stitch.
-            self.emit(Op::Drop(Needle::new(NeedleKind::FrontHook, width)));
+            self.drop(front(width));
 
             // Front side of the loop (base/background color).
-            for n in (0..width).rev() {
-                self.emit(Op::Knit(
-                    Direction::Minus,
-                    Needle::new(NeedleKind::FrontHook, n),
-                    start_carrier.into(),
-                ));
-            }
-            for n in 0..width {
-                self.emit(Op::Knit(
-                    Direction::Plus,
-                    Needle::new(NeedleKind::FrontHook, n),
-                    start_carrier.into(),
-                ));
-            }
-            self.emit(Op::Miss(
-                Direction::Plus,
-                Needle::new(NeedleKind::FrontHook, width),
-                start_carrier.into(),
-            ));
+            self.row(Minus, front, 0..width, start_carrier);
+            self.row(Plus, front, 0..width, start_carrier);
+            self.miss(Plus, front(width), start_carrier);
         }
         // Once we have enough waste yarn, make the roller pull the piece down
         // to provide tension and stop floats from bubbling too much.
@@ -377,6 +206,7 @@ impl Builder {
         let width = self.image[0].len();
         assert!(width > 0);
         assert!(self.image.iter().all(|row| row.len() == width));
+        let w = width as i32;
 
         let mut colors = EnumSet::new();
         for row in &self.image {
@@ -407,53 +237,29 @@ impl Builder {
                     for x in (0..width).rev() {
                         self.set_stitch_state(color, x, y, true);
                         if (x + y) % color_count == color_index {
-                            self.emit(Op::Knit(
-                                Direction::Minus,
-                                Needle::new(NeedleKind::BackHook, x as i32),
-                                color.into(),
-                            ));
+                            self.knit(Minus, back(x as i32), color);
                         }
                         if self.image[y][x] == color {
-                            self.emit(Op::Knit(
-                                Direction::Minus,
-                                Needle::new(NeedleKind::FrontHook, x as i32),
-                                color.into(),
-                            ));
+                            self.knit(Minus, front(x as i32), color);
                         }
                     }
                     if self.image[y][0] != color {
-                        self.emit(Op::Miss(
-                            Direction::Minus,
-                            Needle::new(NeedleKind::BackHook, 0),
-                            color.into(),
-                        ));
+                        self.miss(Minus, back(0), color);
                     }
                 } else {
                     for x in 0..width {
                         self.set_stitch_state(color, x, y, false);
                         if self.image[y][x] == color {
-                            self.emit(Op::Knit(
-                                Direction::Plus,
-                                Needle::new(NeedleKind::FrontHook, x as i32),
-                                color.into(),
-                            ));
+                            self.knit(Plus, front(x as i32), color);
                         }
                         if (x + y) % color_count == color_index {
-                            self.emit(Op::Knit(
-                                Direction::Plus,
-                                Needle::new(NeedleKind::BackHook, x as i32),
-                                color.into(),
-                            ));
+                            self.knit(Plus, back(x as i32), color);
                         }
                     }
                     if self.image[y][width - 1] != color
                         && (width - 1 + y) % color_count != color_index
                     {
-                        self.emit(Op::Miss(
-                            Direction::Plus,
-                            Needle::new(NeedleKind::BackHook, (width - 1) as i32),
-                            color.into(),
-                        ));
+                        self.miss(Plus, back(w - 1), color);
                     }
                 }
 
@@ -475,13 +281,7 @@ impl Builder {
                 && color_index != end_color_back
                 && color_index % 2 == 1
             {
-                for n in 0..width {
-                    self.emit(Op::Knit(
-                        Direction::Plus,
-                        Needle::new(NeedleKind::BackHook, n as i32),
-                        color.into(),
-                    ));
-                }
+                self.row(Plus, back, 0..w, color);
                 self.emit(Op::OutHook(color.into()));
                 extra_front_rows += 1;
             }
@@ -492,84 +292,24 @@ impl Builder {
             self.emit(Op::Stitch(103));
         }
         if end_color_back % 2 == 1 {
-            for n in 0..width {
-                self.emit(Op::Knit(
-                    Direction::Plus,
-                    Needle::new(NeedleKind::BackHook, n as i32),
-                    end_carrier_back.into(),
-                ));
-            }
+            self.row(Plus, back, 0..w, end_carrier_back);
         }
         if end_color_front % 2 == 1 {
-            for n in 0..width {
-                self.emit(Op::Knit(
-                    Direction::Plus,
-                    Needle::new(NeedleKind::FrontHook, n as i32),
-                    end_carrier_front.into(),
-                ));
-            }
+            self.row(Plus, front, 0..w, end_carrier_front);
         }
         for _ in 0..extra_front_rows.div_ceil(2) {
-            for n in (0..width).rev() {
-                self.emit(Op::Knit(
-                    Direction::Minus,
-                    Needle::new(NeedleKind::FrontHook, n as i32),
-                    end_carrier_front.into(),
-                ));
-            }
-            for n in 0..width {
-                self.emit(Op::Knit(
-                    Direction::Plus,
-                    Needle::new(NeedleKind::FrontHook, n as i32),
-                    end_carrier_front.into(),
-                ));
-            }
+            self.row(Minus, front, 0..w, end_carrier_front);
+            self.row(Plus, front, 0..w, end_carrier_front);
         }
         for _ in 0..3 {
-            for n in (0..width).rev() {
-                self.emit(Op::Knit(
-                    Direction::Minus,
-                    Needle::new(NeedleKind::FrontHook, n as i32),
-                    end_carrier_front.into(),
-                ));
-            }
-            for n in 0..width {
-                self.emit(Op::Knit(
-                    Direction::Plus,
-                    Needle::new(NeedleKind::FrontHook, n as i32),
-                    end_carrier_front.into(),
-                ));
-            }
-            for n in (0..width).rev() {
-                self.emit(Op::Knit(
-                    Direction::Minus,
-                    Needle::new(NeedleKind::BackHook, n as i32),
-                    end_carrier_back.into(),
-                ));
-            }
-            for n in 0..width {
-                self.emit(Op::Knit(
-                    Direction::Plus,
-                    Needle::new(NeedleKind::BackHook, n as i32),
-                    end_carrier_back.into(),
-                ));
-            }
+            self.row(Minus, front, 0..w, end_carrier_front);
+            self.row(Plus, front, 0..w, end_carrier_front);
+            self.row(Minus, back, 0..w, end_carrier_back);
+            self.row(Plus, back, 0..w, end_carrier_back);
         }
         self.emit(Op::OutHook(end_carrier_back.into()));
-        for n in (0..width).rev() {
-            self.emit(Op::Knit(
-                Direction::Minus,
-                Needle::new(NeedleKind::BackHook, n as i32),
-                end_carrier_front.into(),
-            ));
-        }
-        for n in 0..width {
-            self.emit(Op::Knit(
-                Direction::Plus,
-                Needle::new(NeedleKind::FrontHook, n as i32),
-                end_carrier_front.into(),
-            ));
-        }
+        self.row(Minus, back, 0..w, end_carrier_front);
+        self.row(Plus, front, 0..w, end_carrier_front);
 
         end_carrier_front
     }
@@ -663,18 +403,9 @@ impl Builder {
         assert!(self.carriers.contains(carrier));
         self.emit(Op::Rack(0.0.into()));
         for n in 0..width {
-            self.emit(Op::Xfer(
-                Needle::new(NeedleKind::BackHook, n),
-                Needle::new(NeedleKind::FrontHook, n),
-            ));
+            self.xfer(back(n), front(n));
         }
-        for n in (0..width).rev() {
-            self.emit(Op::Knit(
-                Direction::Minus,
-                Needle::new(NeedleKind::FrontHook, n),
-                carrier.into(),
-            ));
-        }
+        self.row(Minus, front, 0..width, carrier);
     }
 
     fn two_stitch_bind_off(&mut self, carrier: Carrier, width: i32) {
@@ -685,39 +416,15 @@ impl Builder {
         self.emit(Op::PresserMode(PresserMode::Off));
         self.emit(Op::Speed(3));
         for n in 0..width - 2 {
-            self.emit(Op::Knit(
-                Direction::Plus,
-                Needle::new(NeedleKind::FrontHook, n),
-                carrier.into(),
-            ));
-            self.emit(Op::Knit(
-                Direction::Plus,
-                Needle::new(NeedleKind::FrontHook, n + 1),
-                carrier.into(),
-            ));
+            self.knit(Plus, front(n), carrier);
+            self.knit(Plus, front(n + 1), carrier);
             // avoid extra compiler-inserted kickbacks
-            self.emit(Op::Miss(
-                Direction::Plus,
-                Needle::new(NeedleKind::FrontHook, n + 2),
-                carrier.into(),
-            ));
-            self.emit(Op::Xfer(
-                Needle::new(NeedleKind::FrontHook, n),
-                Needle::new(NeedleKind::BackHook, n),
-            ));
-            self.emit(Op::Xfer(
-                Needle::new(NeedleKind::FrontHook, n + 1),
-                Needle::new(NeedleKind::BackHook, n + 1),
-            ));
+            self.miss(Plus, front(n + 2), carrier);
+            self.xfer(front(n), back(n));
+            self.xfer(front(n + 1), back(n + 1));
             self.emit(Op::Rack(1.0.into()));
-            self.emit(Op::Xfer(
-                Needle::new(NeedleKind::BackHook, n),
-                Needle::new(NeedleKind::FrontHook, n + 1),
-            ));
-            self.emit(Op::Xfer(
-                Needle::new(NeedleKind::BackHook, n + 1),
-                Needle::new(NeedleKind::FrontHook, n + 2),
-            ));
+            self.xfer(back(n), front(n + 1));
+            self.xfer(back(n + 1), front(n + 2));
             self.emit(Op::Rack(0.0.into()));
         }
     }
@@ -728,73 +435,27 @@ impl Builder {
         assert!(width >= 4);
         self.emit(Op::Stitch(103));
         self.emit(Op::Speed(7));
-        self.emit(Op::Knit(
-            Direction::Plus,
-            Needle::new(NeedleKind::FrontHook, width - 2),
-            carrier.into(),
-        ));
-        self.emit(Op::Knit(
-            Direction::Plus,
-            Needle::new(NeedleKind::FrontHook, width - 1),
-            carrier.into(),
-        ));
+        self.knit(Plus, front(width - 2), carrier);
+        self.knit(Plus, front(width - 1), carrier);
         // avoid extra compiler-inserted kickbacks
-        self.emit(Op::Miss(
-            Direction::Plus,
-            Needle::new(NeedleKind::FrontHook, width),
-            carrier.into(),
-        ));
-        self.emit(Op::Xfer(
-            Needle::new(NeedleKind::FrontHook, width - 2),
-            Needle::new(NeedleKind::BackHook, width - 2),
-        ));
+        self.miss(Plus, front(width), carrier);
+        self.xfer(front(width - 2), back(width - 2));
         self.emit(Op::Rack(1.0.into()));
-        self.emit(Op::Xfer(
-            Needle::new(NeedleKind::BackHook, width - 2),
-            Needle::new(NeedleKind::FrontHook, width - 1),
-        ));
+        self.xfer(back(width - 2), front(width - 1));
         self.emit(Op::Rack(0.0.into()));
         // add bigger loop to help pull finishing tag through
-        self.emit(Op::Knit(
-            Direction::Plus,
-            Needle::new(NeedleKind::FrontHook, width - 4),
-            carrier.into(),
-        ));
-        self.emit(Op::Knit(
-            Direction::Plus,
-            Needle::new(NeedleKind::FrontHook, width - 1),
-            carrier.into(),
-        ));
-        self.emit(Op::Knit(
-            Direction::Minus,
-            Needle::new(NeedleKind::BackHook, width - 2),
-            carrier.into(),
-        ));
+        self.knit(Plus, front(width - 4), carrier);
+        self.knit(Plus, front(width - 1), carrier);
+        self.knit(Minus, back(width - 2), carrier);
         self.emit(Op::Speed(1));
-        self.emit(Op::Knit(
-            Direction::Plus,
-            Needle::new(NeedleKind::FrontHook, width - 1),
-            carrier.into(),
-        ));
-        self.emit(Op::Knit(
-            Direction::Minus,
-            Needle::new(NeedleKind::BackHook, width - 2),
-            carrier.into(),
-        ));
+        self.knit(Plus, front(width - 1), carrier);
+        self.knit(Minus, back(width - 2), carrier);
         self.emit(Op::Speed(7));
-        self.emit(Op::Drop(Needle::new(NeedleKind::FrontHook, width - 4)));
+        self.drop(front(width - 4));
         self.emit(Op::Speed(1));
         for _ in 0..20 {
-            self.emit(Op::Knit(
-                Direction::Plus,
-                Needle::new(NeedleKind::FrontHook, width - 1),
-                carrier.into(),
-            ));
-            self.emit(Op::Knit(
-                Direction::Minus,
-                Needle::new(NeedleKind::BackHook, width - 2),
-                carrier.into(),
-            ));
+            self.knit(Plus, front(width - 1), carrier);
+            self.knit(Minus, back(width - 2), carrier);
         }
     }
 
@@ -807,41 +468,15 @@ impl Builder {
         clockwise: bool,
     ) {
         assert!(self.carriers.contains(carrier));
-        let left_going = if clockwise {
-            NeedleKind::FrontHook
-        } else {
-            NeedleKind::BackHook
-        };
-        let right_going = if clockwise {
-            NeedleKind::BackHook
-        } else {
-            NeedleKind::FrontHook
-        };
+        let left_going: fn(i32) -> Needle = if clockwise { front } else { back };
+        let right_going: fn(i32) -> Needle = if clockwise { back } else { front };
         for _ in 0..rows {
             if start_edge == LeftRight::Right {
-                for n in (0..width).rev() {
-                    self.emit(Op::Knit(
-                        Direction::Minus,
-                        Needle::new(left_going, n),
-                        carrier.into(),
-                    ));
-                }
+                self.row(Minus, left_going, 0..width, carrier);
             }
-            for n in 0..width {
-                self.emit(Op::Knit(
-                    Direction::Plus,
-                    Needle::new(right_going, n),
-                    carrier.into(),
-                ));
-            }
+            self.row(Plus, right_going, 0..width, carrier);
             if start_edge == LeftRight::Left {
-                for n in (0..width).rev() {
-                    self.emit(Op::Knit(
-                        Direction::Minus,
-                        Needle::new(left_going, n),
-                        carrier.into(),
-                    ));
-                }
+                self.row(Minus, left_going, 0..width, carrier);
             }
         }
     }
@@ -850,10 +485,43 @@ impl Builder {
         self.tube(carrier, width, rows, LeftRight::Right, true);
         self.emit(Op::OutHook(carrier.into()));
         for n in 0..width {
-            self.emit(Op::Drop(Needle::new(NeedleKind::FrontHook, n)));
+            self.drop(front(n));
         }
         for n in 0..width {
-            self.emit(Op::Drop(Needle::new(NeedleKind::BackHook, n)));
+            self.drop(back(n));
+        }
+    }
+
+    fn knit(&mut self, d: Direction, n: Needle, cs: impl Into<CarrierSet>) {
+        self.emit(Op::Knit(d, n, cs.into()));
+    }
+
+    fn miss(&mut self, d: Direction, n: Needle, cs: impl Into<CarrierSet>) {
+        self.emit(Op::Miss(d, n, cs.into()));
+    }
+
+    fn xfer(&mut self, from: Needle, to: Needle) {
+        self.emit(Op::Xfer(from, to));
+    }
+
+    fn drop(&mut self, n: Needle) {
+        self.emit(Op::Drop(n));
+    }
+
+    /// Knit every needle in `range` on one bed, in direction `d`. Pass the bed
+    /// as `front` or `back`.
+    fn row(&mut self, d: Direction, bed: fn(i32) -> Needle, range: Range<i32>, c: Carrier) {
+        match d {
+            Plus => {
+                for n in range {
+                    self.knit(d, bed(n), c);
+                }
+            }
+            Minus => {
+                for n in range.rev() {
+                    self.knit(d, bed(n), c);
+                }
+            }
         }
     }
 

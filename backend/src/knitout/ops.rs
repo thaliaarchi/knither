@@ -282,3 +282,13 @@ impl Needle {
         Needle { kind, index }
     }
 }
+
+/// Front-bed hook needle, written `f<n>` in Knitout.
+pub fn front(n: i32) -> Needle {
+    Needle::new(NeedleKind::FrontHook, n)
+}
+
+/// Back-bed hook needle, written `b<n>` in Knitout.
+pub fn back(n: i32) -> Needle {
+    Needle::new(NeedleKind::BackHook, n)
+}
