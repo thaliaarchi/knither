@@ -47,11 +47,11 @@ RGB = tuple[int, int, int]
 
 
 def write_image(img: Image.Image, colors: list[RGB], path: str) -> None:
-    """Write one `<hex6> <name>` line per palette color, a blank line, `<w> <h>`, then index rows."""
+    """Write one `"#" <hex6> <name>` line per palette color, a blank line, `<w> <h>`, then index rows."""
     names = {rgb: name for name, rgb in COLORS.items()}
     w = img.width
     data = img.tobytes()
-    lines = [f"{bytes(rgb).hex()} {names.get(rgb, f'color{i}')}" for i, rgb in enumerate(colors)]
+    lines = [f"#{bytes(rgb).hex()} {names.get(rgb, f'color{i}')}" for i, rgb in enumerate(colors)]
     lines += ["", f"{w} {img.height}"]
     lines += [" ".join(map(str, data[y * w : (y + 1) * w])) for y in range(img.height)]
     Path(path).write_text("\n".join(lines) + "\n")

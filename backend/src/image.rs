@@ -5,7 +5,7 @@ use std::{error::Error, fmt};
 /// A palette entry declared in an indexed image.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PaletteEntry {
-    /// Red, green, and blue components from the six-digit hexadecimal color.
+    /// Red, green, and blue components from the `#RRGGBB` color.
     pub rgb: [u8; 3],
     /// The palette entry's human-readable name.
     pub name: String,
@@ -101,11 +101,14 @@ fn parse_dimensions(line_number: usize, line: &str) -> Result<(usize, usize), Pa
 }
 
 fn parse_palette_entry(line_number: usize, line: &str) -> Result<PaletteEntry, ParseImageError> {
-    let (hex, name) = line
+    let (color, name) = line
         .split_once(' ')
         .ok_or_else(|| error(line_number, "expected hexadecimal color followed by a name"))?;
+    let Some(hex) = color.strip_prefix('#') else {
+        return Err(error(line_number, "expected a #RRGGBB color"));
+    };
     if hex.len() != 6 || !hex.bytes().all(|byte| byte.is_ascii_hexdigit()) {
-        return Err(error(line_number, "expected a six-digit hexadecimal color"));
+        return Err(error(line_number, "expected a #RRGGBB color"));
     }
 
     Ok(PaletteEntry {
@@ -169,7 +172,7 @@ mod tests {
 
     #[test]
     fn parses_image() {
-        let image = parse("ff0000 Red\n00ff00 Grass green\n\n2 2\n0 1\n1 0\n").unwrap();
+        let image = parse("#ff0000 Red\n#00ff00 Grass green\n\n2 2\n0 1\n1 0\n").unwrap();
 
         assert_eq!(image.width, 2);
         assert_eq!(image.height, 2);
@@ -181,7 +184,8 @@ mod tests {
     #[test]
     fn rejects_invalid_dimensions_and_pixels() {
         assert_eq!(parse("\n0 1\n").unwrap_err().line, 2);
-        assert_eq!(parse("ff0000 Red\n\n1 1\n1\n").unwrap_err().line, 4);
-        assert_eq!(parse("ff0000 Red\n\n2 1\n0\n").unwrap_err().line, 4);
+        assert_eq!(parse("#ff0000 Red\n\n1 1\n1\n").unwrap_err().line, 4);
+        assert_eq!(parse("#ff0000 Red\n\n2 1\n0\n").unwrap_err().line, 4);
+        assert_eq!(parse("ff0000 Red\n\n1 1\n0\n").unwrap_err().line, 1);
     }
 }

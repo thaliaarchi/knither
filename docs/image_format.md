@@ -5,7 +5,7 @@ similar [PGM](https://en.wikipedia.org/wiki/Netpbm), but with a palette.
 Briefly, its grammar is:
 
 ```
-(<hex6> SP <name (arbitrary)> LF)*
+("#" <hex6> SP <name (arbitrary)> LF)*
 LF
 <width> SP <height> LF
 (<integer> (SP <integer>)* LF)*

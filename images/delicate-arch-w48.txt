@@ -1,7 +1,7 @@
-315559 dark green
-c7675c salmon
-afd5fb light blue
-52120c red
+#315559 dark green
+#c7675c salmon
+#afd5fb light blue
+#52120c red
 
 48 32
 2 2 0 2 2 2 0 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
