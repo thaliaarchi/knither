@@ -391,7 +391,7 @@ impl Builder {
                 // On even rows, visit each odd-indexed carrier immediately
                 // before its even-indexed neighbor. Leave an unpaired final
                 // carrier in place for palettes with an odd number of colors.
-                let color_index = if y % 2 == 0 && visit_index + 1 < color_count {
+                let color_index = if y % 2 == 0 && (visit_index ^ 1) < color_count {
                     visit_index ^ 1
                 } else {
                     visit_index
