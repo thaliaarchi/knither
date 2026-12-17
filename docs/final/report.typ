@@ -16,7 +16,7 @@ This limits any design to only use at most 4 colors at once.
 For simplicity, we will use 4 colors for the entire image without dynamically swapping colors in and out.
 
 #figure(
-    image("../images/palette.png", width: 60%),
+    image("../../images/palette.png", width: 60%),
     caption: [The palette of 10 yarn colors.],
 )
 
@@ -30,17 +30,17 @@ The number of possible palette combinations is $binom(10, 4) = 210$, which is sm
 A small script, `compare.py`, runs the dithering algorithm on all possible palettes and produces an image to visualize them all at once.
 
 #figure(
-    image("../images/delicate-arch-combos-w320.png"),
+    image("../../images/delicate-arch-combos-w320.png"),
     caption: [Delicate Arch dithered with all 210 possible palettes.],
 )
 
 #figure(
     columns(3)[
-        #image("../images/delicate-arch-w320.png", scaling: "pixelated", width: 100%)
+        #image("../../images/delicate-arch-w320.png", scaling: "pixelated", width: 100%)
         #colbreak()
-        #image("../images/delicate-arch-w102.png", scaling: "pixelated", width: 100%)
+        #image("../../images/delicate-arch-w102.png", scaling: "pixelated", width: 100%)
         #colbreak()
-        #image("../images/delicate-arch-w48.png", scaling: "pixelated", width: 100%)
+        #image("../../images/delicate-arch-w48.png", scaling: "pixelated", width: 100%)
     ],
     caption: [Delicate Arch dithered with a palette of red, salmon, dark green, and light blue \
     at 320 x 214, 102 x 68, and 48 x 32 pixels.]
