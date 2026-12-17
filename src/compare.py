@@ -5,7 +5,7 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFont
 
-from dither import COLORS, dither, prepare
+from dither import COLORS, dither, prepare, rgb
 
 PAD = 8
 FONT_SIZE = 12
@@ -14,7 +14,7 @@ SWATCH = 10
 
 
 def tile(img: Image.Image, names: tuple[str, ...], scale: int, font) -> Image.Image:
-    out = dither(img, [COLORS[n] for n in names]).convert("RGB")
+    out = dither(img, [rgb(COLORS[n]) for n in names]).convert("RGB")
     out = out.resize((out.width * scale, out.height * scale), Image.Resampling.NEAREST)
     t = Image.new("RGB", (out.width, out.height + PAD + LINE * len(names)), "white")
     t.paste(out)
