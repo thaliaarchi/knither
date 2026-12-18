@@ -15,7 +15,7 @@ COLORS = {
         "light blue": "#b4eff4",
         "navy": "#252737",
         "red": "#c90000",
-        "white": "#f7e1c0",
+        "white": "#fce9c7",
         "black": "#1e190c",
     },
     "old": {
