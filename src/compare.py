@@ -36,12 +36,18 @@ def main() -> None:
     p.add_argument("-a", "--aspect", type=float, default=1.0)
     p.add_argument("-s", "--scale", type=int, default=2, help="pixel upscale for viewing")
     p.add_argument("--cols", type=int, help="tiles per row")
+    p.add_argument("--force-colors", default="", help="comma-separated colors included in every combination")
     p.add_argument("--no-stretch", action="store_true")
     args = p.parse_args()
 
     palette = COLORS[args.palette]
     if not 1 <= args.k <= len(palette):
         p.error(f"-k must be between 1 and the number of colors ({len(palette)})")
+    forced = list(dict.fromkeys(name.strip() for name in args.force_colors.split(",") if name.strip()))
+    if unknown := [name for name in forced if name not in palette]:
+        p.error(f"unknown forced color: {unknown[0]}")
+    if len(forced) > args.k:
+        p.error("--force-colors cannot contain more colors than -k")
     if args.width < 1 or args.scale < 1 or args.aspect <= 0:
         p.error("--width and --scale must be at least 1, --aspect positive")
 
@@ -49,9 +55,13 @@ def main() -> None:
     img = prepare(Image.open(args.input), args.width, args.aspect, not args.no_stretch)
     font = ImageFont.load_default(size=FONT_SIZE)
 
-    n = comb(len(palette), args.k)
+    other_colors = [name for name in palette if name not in forced]
+    n = comb(len(other_colors), args.k - len(forced))
     print(f"{n} combinations")
-    tiles = [tile(img, names, palette, args.scale, font) for names in combinations(palette, args.k)]
+    tiles = [
+        tile(img, (*forced, *names), palette, args.scale, font)
+        for names in combinations(other_colors, args.k - len(forced))
+    ]
 
     cols = args.cols or ceil(sqrt(n))
     rows = ceil(n / cols)
