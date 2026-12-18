@@ -5,6 +5,7 @@ IMAGES=(
     delicate-arch.jpg:old:'red,salmon,dark green,light blue':48
     delicate-arch.jpg:old:'red,salmon,dark green,light blue':102
     delicate-arch.jpg:old:'red,salmon,dark green,light blue':320
+    half-dome.jpg:new:'salmon,purple,light blue,black':120
 )
 
 for image in "${IMAGES[@]}"; do
@@ -13,7 +14,8 @@ for image in "${IMAGES[@]}"; do
     palette="${parts[1]}"
     colors="${parts[2]}"
     width="${parts[3]}"
-    output="${filename%.*}-w${width}"
+    suffix="${parts[4]-}"
+    output="${filename%.*}-w${width}${suffix:+-$suffix}"
 
     echo "Processing $output"
     uv run python src/dither.py "images/$filename" "images/$output.txt" --palette "$palette" --colors "$colors" --width "$width" --png
