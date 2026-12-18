@@ -21,5 +21,6 @@ for image in "${IMAGES[@]}"; do
     echo "Processing $output"
     uv run python src/dither.py "images/$filename" "images/$output.txt" --palette "$palette" --colors "$colors" --width "$width" --png
     cargo run --quiet -- "images/$output.txt" > "images/$output.k"
+    rm "images/$output.txt"
     [ -d ../knitout-backend-swg ] && node ../knitout-backend-swg/knitout-to-dat.js "images/$output.k" "images/$output.dat"
 done
