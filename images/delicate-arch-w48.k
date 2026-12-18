@@ -1,10 +1,10 @@
 ;!knitout-2
 ;;Carriers: 1 2 3 4 5 6 7 8 9 10
 ;;Yarn-1: Nylon draw thread
-;;Yarn-2: #52120c red old
-;;Yarn-3: #c7675c salmon old
-;;Yarn-4: #315559 dark green old
-;;Yarn-5: #afd5fb light blue old
+;;Yarn-2: #52120c red
+;;Yarn-3: #c7675c salmon
+;;Yarn-4: #315559 dark green
+;;Yarn-5: #afd5fb light blue
 x-stitch-number 50
 inhook 2
 knit - f46 2
