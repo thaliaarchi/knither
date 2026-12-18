@@ -7,6 +7,7 @@ IMAGES=(
     delicate-arch.jpg:old:'red,salmon,dark green,light blue':320
     half-dome.jpg:new:'black,salmon,purple,light blue':120
     mt-hood.jpg:new:'black,dark green,salmon,light blue':120
+    heceta-head.jpg:new:'navy,red,green,light blue':120
 )
 
 for image in "${IMAGES[@]}"; do
